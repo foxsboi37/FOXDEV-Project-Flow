@@ -12,6 +12,7 @@ import {
   FolderKanban,
   LayoutDashboard,
   ListTodo,
+  LogOut,
   MoreHorizontal,
   Plus,
   Search,
@@ -20,6 +21,9 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
+
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 const navigation = [
   { label: 'Overview', icon: LayoutDashboard, active: true },
@@ -83,6 +87,19 @@ const activities = [
 ];
 
 function App() {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+
+  async function handleLogout() {
+    try {
+      await logout();
+    } catch (error) {
+      console.error('Logout request failed:', error);
+    } finally {
+      navigate('/login', { replace: true });
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#0c0c10] text-white">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[250px] flex-col border-r border-white/[0.07] bg-[#111116] lg:flex">
@@ -174,6 +191,15 @@ function App() {
             </div>
             <ChevronDown size={15} className="text-zinc-500" />
           </div>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="mt-2 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-zinc-400 transition hover:bg-red-500/10 hover:text-red-300"
+          >
+            <LogOut size={16} />
+            Sign out
+          </button>
         </div>
       </aside>
 
