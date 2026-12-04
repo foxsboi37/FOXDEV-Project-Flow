@@ -6,6 +6,7 @@ import rateLimit from 'express-rate-limit';
 
 import { env } from './config/env.js';
 import apiRoutes from './routes/index.js';
+import { errorMiddleware } from './middleware/errorMiddleware.js';
 
 const app = express();
 
@@ -54,5 +55,7 @@ app.use((_req, res) => {
     message: 'API endpoint not found.',
   });
 });
+
+app.use(errorMiddleware);
 
 export default app;
