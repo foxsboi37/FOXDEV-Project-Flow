@@ -562,3 +562,81 @@ The goal is to build a maintainable, secure, scalable, and professional full-sta
 **FOXDEV ProjectFlow**
 
 *Organize work. Build momentum. Get things done.*
+
+## Running the Application
+
+### One-Command Startup
+
+FOXDEV ProjectFlow includes a startup script that launches the complete local development environment with one command.
+
+From the repository root, run:
+
+```bash
+./scripts/start-dev.sh
+```
+
+The script automatically:
+
+1. Starts the PostgreSQL database using Docker Compose.
+2. Starts the Express backend development server.
+3. Starts the React frontend development server.
+
+### Application URLs
+
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:5173 |
+| Backend API | http://localhost:4000 |
+| API Health Check | http://localhost:4000/api/health |
+| PostgreSQL | localhost:5432 |
+
+### Stopping the Application
+
+Press `CTRL+C` in the terminal to stop the frontend and backend development servers.
+
+To stop the PostgreSQL database as well, open another terminal and run:
+
+```bash
+docker compose down
+```
+
+### Starting Individual Services
+
+To start PostgreSQL separately:
+
+```bash
+docker compose up -d
+```
+
+To start the frontend and backend using the npm development script:
+
+```bash
+npm run dev
+```
+
+To start only the frontend:
+
+```bash
+npm run dev:client
+```
+
+To start only the backend:
+
+```bash
+npm run dev:server
+```
+
+### Development Startup Requirements
+
+Before starting the application, make sure:
+
+- Docker is available in the Codespace.
+- Project dependencies have been installed with `npm install`.
+- The backend environment file `server/.env` exists and contains the required configuration.
+- PostgreSQL is accessible through the configured `DATABASE_URL`.
+
+The recommended way to start development is:
+
+```bash
+./scripts/start-dev.sh
+```
