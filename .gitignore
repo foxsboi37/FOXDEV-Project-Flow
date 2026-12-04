@@ -44,3 +44,7 @@ Thumbs.db
 # Prisma local database
 *.db
 *.db-journal
+
+# Local authentication test cookies
+cookies.txt
+**/cookies.txt
