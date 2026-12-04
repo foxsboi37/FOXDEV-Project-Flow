@@ -1,4 +1,3 @@
-cat > client/src/main.tsx <<'EOF'
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 
@@ -13,7 +12,4 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <App />
     </AuthProvider>
   </React.StrictMode>,
-);
-EOF
-
-echo "AuthProvider connected to React."
+)
