@@ -2,6 +2,8 @@ import { Router } from 'express';
 import authRoutes from './authRoutes.js';
 import projectRoutes from './projectRoutes.js';
 import taskRoutes from './taskRoutes.js';
+import commentRoutes from './commentRoutes.js';
+import activityRoutes from './activityRoutes.js';
 
 const router = Router();
 
@@ -18,5 +20,7 @@ router.get('/health', (_req, res) => {
 router.use('/auth', authRoutes);
 router.use('/projects', projectRoutes);
 router.use('/projects/:projectId/tasks', taskRoutes);
+router.use('/projects/:projectId/tasks/:taskId/comments', commentRoutes);
+router.use('/projects/:projectId/activity', activityRoutes);
 
 export default router;

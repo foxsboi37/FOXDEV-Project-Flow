@@ -54,10 +54,7 @@ async function ensureProjectMember(projectId: string, userId: string) {
   return membership;
 }
 
-async function ensureAssigneeIsMember(
-  projectId: string,
-  assigneeId: string | null | undefined,
-) {
+async function ensureAssigneeIsMember(projectId: string, assigneeId: string | null | undefined) {
   if (!assigneeId) return;
 
   const membership = await prisma.projectMember.findUnique({
@@ -80,19 +77,11 @@ export async function getTasks(projectId: string, userId: string) {
   return prisma.task.findMany({
     where: { projectId },
     include: taskInclude,
-    orderBy: [
-      { status: 'asc' },
-      { position: 'asc' },
-      { createdAt: 'desc' },
-    ],
+    orderBy: [{ status: 'asc' }, { position: 'asc' }, { createdAt: 'desc' }],
   });
 }
 
-export async function getTaskById(
-  projectId: string,
-  taskId: string,
-  userId: string,
-) {
+export async function getTaskById(projectId: string, taskId: string, userId: string) {
   await ensureProjectMember(projectId, userId);
 
   const task = await prisma.task.findFirst({
@@ -110,26 +99,35 @@ export async function getTaskById(
   return task;
 }
 
-export async function createTask(
-  projectId: string,
-  userId: string,
-  data: CreateTaskInput,
-) {
+export async function createTask(projectId: string, userId: string, data: CreateTaskInput) {
   await ensureProjectMember(projectId, userId);
   await ensureAssigneeIsMember(projectId, data.assigneeId);
 
-  return prisma.task.create({
-    data: {
-      title: data.title,
-      description: data.description,
-      status: data.status,
-      priority: data.priority,
-      position: data.position,
-      dueDate: data.dueDate,
-      assigneeId: data.assigneeId,
-      projectId,
-    },
-    include: taskInclude,
+  return prisma.$transaction(async (tx) => {
+    const task = await tx.task.create({
+      data: {
+        title: data.title,
+        description: data.description,
+        status: data.status,
+        priority: data.priority,
+        position: data.position,
+        dueDate: data.dueDate,
+        assigneeId: data.assigneeId,
+        projectId,
+      },
+      include: taskInclude,
+    });
+
+    await tx.activity.create({
+      data: {
+        action: 'task.created',
+        details: `Created task: ${task.title}`,
+        actorId: userId,
+        projectId,
+      },
+    });
+
+    return task;
   });
 }
 
@@ -145,23 +143,42 @@ export async function updateTask(
     await ensureAssigneeIsMember(projectId, data.assigneeId);
   }
 
-  return prisma.task.update({
-    where: { id: taskId },
-    data,
-    include: taskInclude,
+  return prisma.$transaction(async (tx) => {
+    const task = await tx.task.update({
+      where: { id: taskId },
+      data,
+      include: taskInclude,
+    });
+
+    await tx.activity.create({
+      data: {
+        action: 'task.updated',
+        details: `Updated task: ${task.title}`,
+        actorId: userId,
+        projectId,
+      },
+    });
+
+    return task;
   });
 }
 
-export async function deleteTask(
-  projectId: string,
-  taskId: string,
-  userId: string,
-) {
-  await getTaskById(projectId, taskId, userId);
+export async function deleteTask(projectId: string, taskId: string, userId: string) {
+  const task = await getTaskById(projectId, taskId, userId);
 
-  await prisma.task.delete({
-    where: { id: taskId },
-  });
+  await prisma.$transaction([
+    prisma.activity.create({
+      data: {
+        action: 'task.deleted',
+        details: `Deleted task: ${task.title}`,
+        actorId: userId,
+        projectId,
+      },
+    }),
+    prisma.task.delete({
+      where: { id: taskId },
+    }),
+  ]);
 
   return { id: taskId };
 }
