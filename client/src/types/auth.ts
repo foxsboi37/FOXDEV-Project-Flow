@@ -25,3 +25,11 @@ export interface LoginCredentials {
   email: string;
   password: string;
 }
+
+
+export interface ProfileUpdate {
+  name: string;
+  email: string;
+  currentPassword?: string;
+  newPassword?: string;
+}

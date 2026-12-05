@@ -6,6 +6,8 @@ import {
   findPublicUserById,
   registerUser,
 } from '../services/authService.js';
+import { updateUserProfile } from '../services/profileService.js';
+import { profileSchema } from '../validators/profileValidator.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -93,3 +95,11 @@ export const getCurrentUser: RequestHandler = asyncHandler(
     });
   },
 );
+
+
+export const updateProfile: RequestHandler = asyncHandler(async (req, res) => {
+  if (!req.userId) throw new AppError(401, 'Authentication required.');
+  const input = profileSchema.parse(req.body);
+  const user = await updateUserProfile(req.userId, input);
+  res.status(200).json({ success: true, message: 'Profile updated.', user });
+});

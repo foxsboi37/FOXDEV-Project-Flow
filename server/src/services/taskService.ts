@@ -1,6 +1,7 @@
 import { TaskPriority, TaskStatus } from '@prisma/client';
 import { prisma } from '../config/database.js';
 import { AppError } from '../utils/AppError.js';
+import { createNotification } from './notificationService.js';
 
 const taskInclude = {
   assignee: {
@@ -103,7 +104,7 @@ export async function createTask(projectId: string, userId: string, data: Create
   await ensureProjectMember(projectId, userId);
   await ensureAssigneeIsMember(projectId, data.assigneeId);
 
-  return prisma.$transaction(async (tx) => {
+  const task = await prisma.$transaction(async (tx) => {
     const task = await tx.task.create({
       data: {
         title: data.title,
@@ -129,6 +130,18 @@ export async function createTask(projectId: string, userId: string, data: Create
 
     return task;
   });
+
+  if (task.assigneeId && task.assigneeId !== userId) {
+    await createNotification({
+      userId: task.assigneeId,
+      type: 'TASK_ASSIGNED',
+      title: 'Task assigned to you',
+      message: `${task.project.name}: ${task.title}`,
+      link: `/projects/${projectId}`,
+    });
+  }
+
+  return task;
 }
 
 export async function updateTask(
@@ -137,13 +150,13 @@ export async function updateTask(
   userId: string,
   data: UpdateTaskInput,
 ) {
-  await getTaskById(projectId, taskId, userId);
+  const previousTask = await getTaskById(projectId, taskId, userId);
 
   if (data.assigneeId !== undefined) {
     await ensureAssigneeIsMember(projectId, data.assigneeId);
   }
 
-  return prisma.$transaction(async (tx) => {
+  const task = await prisma.$transaction(async (tx) => {
     const task = await tx.task.update({
       where: { id: taskId },
       data,
@@ -161,6 +174,22 @@ export async function updateTask(
 
     return task;
   });
+
+  if (
+    task.assigneeId &&
+    task.assigneeId !== previousTask.assigneeId &&
+    task.assigneeId !== userId
+  ) {
+    await createNotification({
+      userId: task.assigneeId,
+      type: 'TASK_ASSIGNED',
+      title: 'Task assigned to you',
+      message: `${task.project.name}: ${task.title}`,
+      link: `/projects/${projectId}`,
+    });
+  }
+
+  return task;
 }
 
 export async function deleteTask(projectId: string, taskId: string, userId: string) {

@@ -5,6 +5,7 @@ import type {
   LoginCredentials,
   RegisterCredentials,
   User,
+  ProfileUpdate,
 } from '../types/auth';
 
 const authService = {
@@ -29,6 +30,11 @@ const authService = {
   async getCurrentUser(): Promise<User> {
     const response = await api.get<AuthResponse>('/auth/me');
 
+    return response.data.user;
+  },
+
+  async updateProfile(input: ProfileUpdate): Promise<User> {
+    const response = await api.patch<AuthResponse>('/auth/profile', input);
     return response.data.user;
   },
 

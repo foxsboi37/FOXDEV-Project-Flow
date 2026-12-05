@@ -36,6 +36,21 @@ enum TaskPriority {
   URGENT
 }
 
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+}
+
+enum NotificationType {
+  PROJECT_INVITATION
+  PROJECT_ROLE_CHANGED
+  PROJECT_MEMBER_REMOVED
+  TASK_ASSIGNED
+  SYSTEM
+}
+
 model User {
   id           String   @id @default(cuid())
   name         String
@@ -45,11 +60,13 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  ownedProjects Project[]       @relation("ProjectOwner")
-  memberships   ProjectMember[]
-  assignedTasks Task[]          @relation("TaskAssignee")
-  comments      Comment[]
-  activities    Activity[]      @relation("ActivityActor")
+  ownedProjects   Project[]           @relation("ProjectOwner")
+  memberships     ProjectMember[]
+  assignedTasks   Task[]              @relation("TaskAssignee")
+  comments        Comment[]
+  activities      Activity[]          @relation("ActivityActor")
+  invitationsSent ProjectInvitation[] @relation("InvitationSender")
+  notifications   Notification[]
 
   @@index([name])
 }
@@ -66,10 +83,11 @@ model Project {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  owner      User            @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: Restrict)
-  members    ProjectMember[]
-  tasks      Task[]
-  activities Activity[]
+  owner       User                @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  members     ProjectMember[]
+  tasks       Task[]
+  activities  Activity[]
+  invitations ProjectInvitation[]
 
   @@index([ownerId])
   @@index([status])
@@ -140,4 +158,38 @@ model Activity {
 
   @@index([actorId, createdAt])
   @@index([projectId, createdAt])
+}
+
+model ProjectInvitation {
+  id          String           @id @default(cuid())
+  projectId   String
+  email       String
+  role        ProjectRole      @default(MEMBER)
+  status      InvitationStatus @default(PENDING)
+  invitedById String
+  expiresAt   DateTime
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  invitedBy User    @relation("InvitationSender", fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([projectId, email, status])
+  @@index([email, status])
+  @@index([projectId, createdAt])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
 }

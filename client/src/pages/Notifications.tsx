@@ -1,11 +1,47 @@
 import { useEffect, useState } from 'react';
-import { Activity, Bell, LoaderCircle } from 'lucide-react';
+import { Activity, Bell, CheckCheck, LoaderCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import projectService from '../services/projectService';
-import activityService, { type ProjectActivity } from '../services/activityService';
-function stamp(value:string){const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toLocaleString()}
-export default function Notifications(){
- const [items,setItems]=useState<(ProjectActivity&{projectName:string})[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState('');
- useEffect(()=>{let active=true;(async()=>{try{const projects=await projectService.getProjects();const groups=await Promise.all(projects.map(async p=>(await activityService.getProjectActivity(p.id)).map(a=>({...a,projectName:p.name}))));if(active)setItems(groups.flat().sort((a,b)=>new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime()))}catch(e){if(active)setError(e instanceof Error?e.message:'Unable to load updates')}finally{if(active)setLoading(false)}})();return()=>{active=false}},[]);
- return <main className="min-h-screen bg-[#0c0c10] px-5 py-8 text-white sm:px-8"><div className="mx-auto max-w-4xl"><Link to="/" className="text-xs text-violet-300">← Dashboard</Link><div className="mt-6 flex items-center gap-3"><Bell className="text-violet-300"/><div><h1 className="text-2xl font-bold">Notifications & updates</h1><p className="mt-1 text-xs text-zinc-500">Recent activity from projects you belong to</p></div></div><div className="mt-6 rounded-xl border border-violet-400/15 bg-violet-500/[0.06] p-3 text-[11px] text-zinc-400">These updates are generated from the project activity feed. Persistent read/unread notification preferences are not yet supported by the backend.</div>{loading?<div className="py-16 text-center text-xs text-zinc-500"><LoaderCircle className="mx-auto mb-2 animate-spin"/>Loading updates...</div>:error?<p className="mt-5 text-sm text-rose-300">{error}</p>:items.length?<div className="mt-5 space-y-3">{items.map(item=><article key={item.id} className="flex gap-3 rounded-xl border border-white/[0.07] bg-[#15151c] p-4"><Activity size={16} className="mt-1 shrink-0 text-violet-300"/><div className="min-w-0"><p className="text-xs text-zinc-200"><b>{item.actor.name}</b> · {item.details||item.action}</p><p className="mt-1 text-[10px] text-zinc-500">{item.projectName} · {stamp(item.createdAt)}</p><Link to={`/projects/${item.projectId}`} className="mt-2 inline-block text-[10px] text-violet-300">Open project</Link></div></article>)}</div>:<p className="mt-8 text-sm text-zinc-500">No project updates yet.</p>}</div></main>;
+import notificationService, { type AppNotification } from '../services/notificationService';
+
+export default function Notifications() {
+  const [items, setItems] = useState<AppNotification[]>([]);
+  const [unread, setUnread] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const load = async () => {
+    const result = await notificationService.list();
+    setItems(result.notifications); setUnread(result.unreadCount);
+  };
+  useEffect(() => {
+    let active = true;
+    notificationService.list().then(result => { if (active) { setItems(result.notifications); setUnread(result.unreadCount); } })
+      .catch(e => { if (active) setError(e instanceof Error ? e.message : 'Unable to load notifications.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+  const markOne = async (id: string) => {
+    setBusy(true); setError('');
+    try { await notificationService.markRead(id); await load(); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Unable to update notification.'); }
+    finally { setBusy(false); }
+  };
+  const markAll = async () => {
+    setBusy(true); setError('');
+    try { await notificationService.markAllRead(); await load(); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Unable to update notifications.'); }
+    finally { setBusy(false); }
+  };
+  const stamp = (value: string) => new Date(value).toLocaleString();
+  return <main className="min-h-screen bg-[#0c0c10] px-5 py-8 text-white sm:px-8"><div className="mx-auto max-w-4xl">
+    <Link to="/" className="text-xs text-violet-300">← Dashboard</Link>
+    <div className="mt-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div className="flex items-center gap-3"><Bell className="text-violet-300"/><div><h1 className="text-2xl font-bold">Notifications</h1><p className="mt-1 text-xs text-zinc-500">{unread} unread notifications</p></div></div>
+      <button disabled={busy || unread === 0} onClick={() => void markAll()} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] text-zinc-300 disabled:opacity-40"><CheckCheck size={13} className="mr-1 inline"/>Mark all read</button>
+    </div>
+    {error && <p role="alert" className="mt-5 text-xs text-rose-300">{error}</p>}
+    {loading ? <div className="py-16 text-center text-xs text-zinc-500"><LoaderCircle className="mx-auto mb-2 animate-spin"/>Loading notifications...</div> : items.length ? <div className="mt-6 space-y-3">{items.map(item=><article key={item.id} className={`flex gap-3 rounded-xl border p-4 ${item.readAt ? 'border-white/[0.07] bg-[#15151c]' : 'border-violet-400/20 bg-violet-500/[0.06]'}`}>
+      <Activity size={16} className="mt-1 shrink-0 text-violet-300"/><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><p className="text-xs font-semibold text-zinc-100">{item.title}</p>{!item.readAt && <span className="rounded-full bg-violet-500/20 px-2 py-0.5 text-[9px] text-violet-300">New</span>}</div><p className="mt-1 text-xs text-zinc-400">{item.message}</p><p className="mt-2 text-[10px] text-zinc-600">{stamp(item.createdAt)}</p>{item.link && <Link to={item.link} className="mt-2 inline-block text-[10px] text-violet-300">Open</Link>}</div>
+      {!item.readAt && <button disabled={busy} onClick={()=>void markOne(item.id)} className="self-start rounded-md border border-white/10 px-2 py-1 text-[9px] text-zinc-400 disabled:opacity-40">Mark read</button>}
+    </article>)}</div> : <p className="mt-8 text-sm text-zinc-500">You're all caught up. No notifications yet.</p>}
+  </div></main>;
 }
