@@ -6,6 +6,10 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import NotFound from './pages/NotFound';
 import Projects from './pages/Projects';
+import ProjectDetails from './pages/ProjectDetails';
+import Settings from './pages/Settings';
+import Notifications from './pages/Notifications';
+import Team from './pages/Team';
 
 function AppRoutes() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -42,6 +46,10 @@ function AppRoutes() {
       />
 
       <Route path="/projects" element={isAuthenticated ? <Projects /> : <Navigate to="/login" replace />} />
+      <Route path="/projects/:projectId" element={isAuthenticated ? <ProjectDetails /> : <Navigate to="/login" replace />} />
+      <Route path="/settings" element={isAuthenticated ? <Settings /> : <Navigate to="/login" replace />} />
+      <Route path="/notifications" element={isAuthenticated ? <Notifications /> : <Navigate to="/login" replace />} />
+      <Route path="/team" element={isAuthenticated ? <Team /> : <Navigate to="/login" replace />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

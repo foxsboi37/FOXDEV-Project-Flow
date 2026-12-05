@@ -263,6 +263,11 @@ export default function Projects() {
                     </div>
                     <span className="text-[10px] text-zinc-600">Created {displayDate(project.createdAt)}</span>
                   </div>
+                  <div className="mt-4 border-t border-white/[0.06] pt-3">
+                    <Link to={`/projects/${project.id}`} className="inline-flex items-center gap-2 text-xs font-semibold text-violet-300 transition hover:text-violet-200">
+                      Open project <ArrowLeft size={13} className="rotate-180" />
+                    </Link>
+                  </div>
                 </article>
               ))}
             </div>

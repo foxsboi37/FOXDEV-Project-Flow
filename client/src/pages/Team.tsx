@@ -1,0 +1,12 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { LoaderCircle, Users } from 'lucide-react';
+import projectService from '../services/projectService';
+import type { Project } from '../types/project';
+export default function Team(){
+ const [projects,setProjects]=useState<Project[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState('');
+ useEffect(()=>{let active=true;projectService.getProjects().then(v=>{if(active)setProjects(v)}).catch(e=>{if(active)setError(e instanceof Error?e.message:'Unable to load team')}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[]);
+ const members=new Map<string,{id:string;name:string;email:string;avatarUrl:string|null;projects:string[];roles:string[]}>();
+ projects.forEach(p=>p.members.forEach(m=>{const old=members.get(m.userId)||{id:m.userId,name:m.user.name,email:m.user.email,avatarUrl:m.user.avatarUrl,projects:[],roles:[]};old.projects.push(p.name);old.roles.push(m.role);members.set(m.userId,old)}));
+ return <main className="min-h-screen bg-[#0c0c10] px-5 py-8 text-white sm:px-8"><div className="mx-auto max-w-5xl"><Link to="/" className="text-xs text-violet-300">← Dashboard</Link><div className="mt-6 flex items-center gap-3"><Users className="text-violet-300"/><div><h1 className="text-2xl font-bold">Team directory</h1><p className="mt-1 text-xs text-zinc-500">People who currently share projects with you</p></div></div>{loading?<div className="py-16 text-center text-zinc-500"><LoaderCircle className="mx-auto animate-spin"/>Loading members...</div>:error?<p className="mt-6 text-sm text-rose-300">{error}</p>:<><p className="mt-6 text-xs text-zinc-500">{members.size} unique members across {projects.length} projects</p><div className="mt-4 grid gap-3 sm:grid-cols-2">{Array.from(members.values()).map(m=><article key={m.id} className="rounded-xl border border-white/[0.08] bg-[#15151c] p-4"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-500/15 text-xs font-bold text-violet-300">{m.name.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase()}</span><div className="min-w-0"><p className="truncate text-sm font-semibold">{m.name}</p><p className="truncate text-xs text-zinc-500">{m.email}</p></div></div><p className="mt-3 text-[10px] text-zinc-500">Projects: {m.projects.join(', ')}</p><p className="mt-1 text-[10px] text-zinc-600">Roles: {m.roles.join(', ')}</p></article>)}</div></>}</div></main>;
+}
