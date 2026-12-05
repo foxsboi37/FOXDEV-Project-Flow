@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import NotFound from './pages/NotFound';
+import Projects from './pages/Projects';
 
 function AppRoutes() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -40,6 +41,7 @@ function AppRoutes() {
         }
       />
 
+      <Route path="/projects" element={isAuthenticated ? <Projects /> : <Navigate to="/login" replace />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
